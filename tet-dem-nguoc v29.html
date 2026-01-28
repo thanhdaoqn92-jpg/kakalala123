@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Đếm Ngược Tết - Mobile Optimized</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-red: #b30000;
+            --bright-red: #e60000;
+            --gold: #ffd700;
+            --glass-bg: rgba(179, 0, 0, 0.85); 
+            --glass-border: rgba(255, 215, 0, 0.5);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            font-family: 'Quicksand', sans-serif;
+            background: radial-gradient(circle, #ff4d4d 0%, #b30000 100%);
+            background-attachment: fixed;
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #canvas-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1; pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 600px; /* Tối ưu cho mobile/tablet */
+            margin: 0 auto;
+            padding: 10px;
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem; /* Thu nhỏ tiêu đề cho mobile */
+            color: var(--gold);
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.5);
+            margin: 15px 0;
+        }
+
+        .countdown-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1.5px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 15px;
+            width: 100%;
+        }
+
+        .card h2 {
+            margin: 0 0 12px 0;
+            font-size: 1.1rem;
+            color: var(--gold);
+            border-bottom: 1px solid rgba(255, 215, 0, 0.3);
+            padding-bottom: 8px;
+        }
+
+        .timer {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* Giữ 4 cột nhưng thu nhỏ số */
+            gap: 5px;
+        }
+
+        .timer .number {
+            font-size: 1.5rem; /* Kích thước số phù hợp điện thoại */
+            color: var(--gold);
+            font-weight: 700;
+            display: block;
+        }
+
+        .timer span {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+        }
+
+        .calendar-section {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 15px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: 1fr; /* Luôn là 1 cột trên điện thoại */
+            gap: 15px;
+        }
+
+        .month-box {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 8px;
+        }
+
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th { font-size: 0.7rem; color: var(--gold); padding-bottom: 5px; }
+        td { height: 40px; text-align: center; border-radius: 4px; }
+
+        .solar { font-weight: 600; font-size: 0.9rem; }
+        .lunar { font-size: 0.55rem; color: #ffcccc; }
+
+        .today { background: var(--gold) !important; color: #b30000 !important; }
+        .tet { background: #fff !important; color: #e60000 !important; font-weight: bold; }
+
+        .calendar-nav {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            background: var(--gold);
+            color: #b30000;
+            border: none;
+            padding: 14px; /* Tăng diện tích bấm */
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        /* Khi màn hình ngang hoặc tablet */
+        @media (min-width: 480px) {
+            h1 { font-size: 2.8rem; }
+            .timer .number { font-size: 2rem; }
+            .calendar-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas-bg"></canvas>
+    <div class="container">
+        <h1>Tết Đoàn Viên</h1>
+        <div class="countdown-wrapper">
+            <div class="card">
+                <h2 id="duong-title">Tết Dương Lịch</h2>
+                <div class="timer" id="duong-timer"></div>
+            </div>
+            <div class="card">
+                <h2 id="am-title">Tết Nguyên Đán</h2>
+                <div class="timer" id="am-timer"></div>
+            </div>
+        </div>
+        <div class="calendar-section">
+            <h2 style="font-size: 1.4rem; color: var(--gold);">Lịch Năm <span id="year-display"></span></h2>
+            <div class="calendar-grid" id="calendar"></div>
+            <div class="calendar-nav">
+                <button class="nav-btn" onclick="changeYear(-1)">Năm trước</button>
+                <button class="nav-btn" onclick="changeYear(1)">Năm sau</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://momentjs.com/downloads/moment.min.js"></script>
+    <script>
+        const LUNAR_NEW_YEARS = { 2024: "2024-02-10", 2025: "2025-01-29", 2026: "2026-02-17", 2027: "2027-02-06", 2028: "2028-01-26" };
+        let currentDisplayYear = new Date().getFullYear();
+
+        function getLunarDate(date) {
+            const lunarFmt = new Intl.DateTimeFormat('zh-u-ca-chinese', { day: 'numeric', month: 'numeric' });
+            const parts = lunarFmt.formatToParts(date);
+            let d = 1, m = 1;
+            parts.forEach(p => { if (p.type === 'day') d = parseInt(p.value); if (p.type === 'month') m = parseInt(p.value); });
+            return { day: d, month: m };
+        }
+
+        function findNextLunarNewYear(today) {
+            const y = today.getFullYear();
+            let tet = new Date(LUNAR_NEW_YEARS[y] + "T00:00:00");
+            return (today < tet) ? tet : new Date(LUNAR_NEW_YEARS[y + 1] + "T00:00:00");
+        }
+
+        function updateTimers() {
+            const now = new Date();
+            const nextDuong = new Date(now.getFullYear() + (now.getMonth()===0 && now.getDate()===1 ? 0 : 1), 0, 1);
+            const nextAm = findNextLunarNewYear(now);
+            
+            const render = (diff) => {
+                const d = Math.floor(diff/86400000), h = Math.floor((diff%86400000)/3600000), m = Math.floor((diff%3600000)/60000), s = Math.floor((diff%60000)/1000);
+                return `<div><span class="number">${d}</span><span>Ngày</span></div><div><span class="number">${h}</span><span>Giờ</span></div><div><span class="number">${m}</span><span>Phút</span></div><div><span class="number">${s}</span><span>Giây</span></div>`;
+            };
+            document.getElementById('duong-timer').innerHTML = render(nextDuong - now);
+            document.getElementById('am-timer').innerHTML = render(nextAm - now);
+            document.getElementById('duong-title').innerText = `Tết Dương Lịch ${nextDuong.getFullYear()}`;
+            document.getElementById('am-title').innerText = `Tết Nguyên Đán ${nextAm.getFullYear()}`;
+        }
+
+        function drawCalendar(year) {
+            const grid = document.getElementById('calendar'); grid.innerHTML = '';
+            document.getElementById('year-display').innerText = year;
+            for (let m = 0; m < 12; m++) {
+                let box = document.createElement('div'); box.className = 'month-box';
+                box.innerHTML = `<div style="color:var(--gold); font-weight:700; margin-bottom:5px; font-size:0.9rem;">Tháng ${m+1}</div>`;
+                let table = document.createElement('table');
+                table.innerHTML = '<tr><th>CN</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th></tr>';
+                let first = new Date(year, m, 1).getDay(), days = new Date(year, m+1, 0).getDate(), count = 1;
+                for (let r = 0; r < 6; r++) {
+                    let tr = document.createElement('tr'); let has = false;
+                    for (let c = 0; c < 7; c++) {
+                        let td = document.createElement('td');
+                        if ((r===0 && c<first) || count>days) { td.innerHTML = ''; }
+                        else {
+                            let d = new Date(year, m, count), l = getLunarDate(d);
+                            td.innerHTML = `<div class="solar">${count}</div><div class="lunar">${l.day===1?l.month+'/1':l.day}</div>`;
+                            if (d.toDateString() === new Date().toDateString()) td.classList.add('today');
+                            if (l.month===1 && [1,2,3].includes(l.day)) td.classList.add('tet');
+                            count++; has = true;
+                        }
+                        tr.appendChild(td);
+                    }
+                    if (has) table.appendChild(tr);
+                }
+                box.appendChild(table); grid.appendChild(box);
+            }
+        }
+
+        function changeYear(n) { currentDisplayYear += n; drawCalendar(currentDisplayYear); }
+
+        // Hiệu ứng hoa mai đơn giản hóa cho mobile mượt hơn
+        function startFlowerEffect() {
+            const canvas = document.getElementById('canvas-bg'), ctx = canvas.getContext('2d');
+            let p = [];
+            const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+            window.addEventListener('resize', resize); resize();
+            for (let i = 0; i < 30; i++) p.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, s: Math.random()*3+2, vy: Math.random()*1+0.5 });
+            function anim() {
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                ctx.fillStyle = "#ffd700";
+                p.forEach(i => {
+                    ctx.beginPath(); ctx.arc(i.x, i.y, i.s, 0, 7); ctx.fill();
+                    i.y += i.vy; if (i.y > canvas.height) i.y = -10;
+                });
+                requestAnimationFrame(anim);
+            }
+            anim();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { setInterval(updateTimers, 1000); updateTimers(); drawCalendar(currentDisplayYear); startFlowerEffect(); });
+    </script>
+</body>
+</html>
